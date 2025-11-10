@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gestor de Tareas Colaborativo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        /* Pantalla de Login */
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px 30px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            animation: slideUp 0.5s;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-header h1 {
+            font-size: 28px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .login-header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .login-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .user-select {
+            margin-bottom: 20px;
+        }
+
+        .user-option {
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-option:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+
+        .user-option.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .user-avatar {
+            font-size: 40px;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f7fafc;
+            border-radius: 50%;
+        }
+
+        .user-option.selected .user-avatar {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 3px;
+        }
+
+        .user-role {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+
+        .password-input {
+            margin-bottom: 20px;
+        }
+
+        .password-input label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 14px;
+        }
+
+        .password-input input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .password-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .login-btn:active {
+            transform: scale(0.98);
+        }
+
+        .login-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .app-container {
+            display: none;
+        }
+
+        .app-container.active {
+            display: block;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            color: #667eea;
+        }
+
+        .user-info-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            background: #f56565;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .container {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            background: white;
+            border-radius: 15px;
+            padding: 5px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            gap: 5px;
+        }
+
+        .nav-tab {
+            padding: 12px;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .task-item {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .task-item.completed {
+            opacity: 0.7;
+            border-left-color: #48bb78;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .task-title {
+            font-weight: 700;
+            font-size: 18px;
+            color: #2d3748;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .task-desc {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 8px;
+            font-size: 12px;
+            color: #999;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-info {
+            background: #4299e1;
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 14px;
+        }
+
+        .input-group input,
+        .input-group textarea,
+        .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .input-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .file-upload {
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .file-list {
+            margin-top: 10px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            gap: 10px;
+        }
+
+        .file-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #2d3748;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #2d3748;
+        }
+
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 2000;
+            animation: slideIn 0.3s;
+            max-width: calc(100% - 40px);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); }
+            to { transform: translateX(0); }
+        }
+
+        .notification.success {
+            border-left: 4px solid #48bb78;
+        }
+
+        .notification.error {
+            border-left: 4px solid #f56565;
+        }
+
+        .notification.info {
+            border-left: 4px solid #4299e1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-user {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .badge-reminder {
+            background: #feebc8;
+            color: #c05621;
+        }
+
+        .badge-file {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .comments-section {
+            border-top: 1px solid #e2e8f0;
+            margin-top: 15px;
+            padding-top: 15px;
+        }
+
+        .comment {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 3px solid #cbd5e0;
+        }
+
+        .comment-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        .comment-author {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .comment-time {
+            color: #999;
+        }
+
+        .comment-text {
+            font-size: 14px;
+            color: #4a5568;
+            word-break: break-word;
+        }
+
+        .comment-input {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .comment-input input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 8px;
+        }
+
+        .chat-message {
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 12px;
+            max-width: 80%;
+            word-break: break-word;
+        }
+
+        .chat-message.mine {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: auto;
+        }
+
+        .chat-message.theirs {
+            background: white;
+            color: #2d3748;
+        }
+
+        .chat-message.sistema {
+            background: #feebc8;
+            color: #744210;
+            max-width: 100%;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .chat-sender {
+            font-weight: 600;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .chat-text {
+            font-size: 14px;
+        }
+
+        .chat-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .notification-item {
+            padding: 12px;
+            background: #f7fafc;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 3px solid #4299e1;
+        }
+
+        .notification-item.success {
+            border-left-color: #48bb78;
+        }
+
+        .notification-item.reminder {
+            border-left-color: #f6ad55;
+        }
+
+        .help-text {
+            background: #e6fffa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #38b2ac;
+            margin-top: 15px;
+            font-size: 13px;
+            color: #234e52;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 18px;
+            }
+            
+            .task-actions {
+                flex-direction: column;
+            }
+            
+            .task-actions .btn {
+                width: 100%;
+            }
+            
+            .modal-content {
+                padding: 20px;
+            }
+
+            .login-card {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla de Login -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-icon">🎓</div>
+                <h1>Gestor de Tareas</h1>
+                <p>Sistema Colaborativo de Proyectos</p>
+            </div>
+
+            <div class="error-message" id="errorMessage">
+                Usuario o contraseña incorrectos
+            </div>
+
+            <div class="user-select">
+                <div class="user-option" onclick="selectUser('Estudiante A', '👨‍💻')">
+                    <div class="user-avatar">👨‍💻</div>
+                    <div class="user-info">
+                        <div class="user-name">Estudiante A</div>
+                        <div class="user-role">Desarrollador Frontend</div>
+                    </div>
+                </div>
+
+                <div class="user-option" onclick="selectUser('Estudiante B', '👩‍💻')">
+                    <div class="user-avatar">👩‍💻</div>
+                    <div class="user-info">
+                        <div class="user-name">Estudiante B</div>
+                        <div class="user-role">Desarrollador Backend</div>
+                    </div>
+                </div>
+
+                <div class="user-option" onclick="selectUser('Estudiante C', '👨‍💼')">
+                    <div class="user-avatar">👨‍💼</div>
+                    <div class="user-info">
+                        <div class="user-name">Estudiante C</div>
+                        <div class="user-role">Project Manager</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="password-input">
+                <label>Contraseña</label>
+                <input type="password" id="passwordInput" placeholder="Ingresa tu contraseña" onkeypress="if(event.key==='Enter') login()">
+            </div>
+
+            <button class="login-btn" onclick="login()">Iniciar Sesión</button>
+
+            <div class="help-text">
+                <strong>💡 Credenciales de prueba:</strong><br>
+                • Estudiante A - Contraseña: <strong>admin123</strong><br>
+                • Estudiante B - Contraseña: <strong>admin123</strong><br>
+                • Estudiante C - Contraseña: <strong>admin123</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aplicación Principal -->
+    <div id="appContainer" class="app-container">
+        <div class="header">
+            <div class="header-top">
+                <h1>📱 Gestor de Tareas</h1>
+                <div class="user-info-header">
+                    <span id="currentUserDisplay" style="font-size: 14px; font-weight: 600; color: #667eea;"></span>
+                    <button class="logout-btn" onclick="logout()">🚪 Salir</button>
+                </div>
+            </div>
+            <p style="font-size: 12px; color: #666;">Sistema Colaborativo de Gestión de Proyectos</p>
+        </div>
+
+        <div class="container">
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="switchTab('tareas')">📋 Tareas</button>
+                <button class="nav-tab" onclick="switchTab('chat')">💬 Chat</button>
+                <button class="nav-tab" onclick="switchTab('notificaciones')">🔔 Alertas</button>
+            </div>
+
+            <!-- Tab Tareas -->
+            <div id="tareas" class="tab-content active">
+                <div class="card">
+                    <button class="btn btn-primary" style="width: 100%;" onclick="openModal('crear')">
+                        ➕ Crear Nueva Tarea
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" onclick="filterTasks('todas')">Todas</button>
+                        <button class="filter-btn" onclick="filterTasks('mias')">Mis Tareas</button>
+                        <button class="filter-btn" onclick="filterTasks('pendientes')">Pendientes</button>
+                        <button class="filter-btn" onclick="filterTasks('completadas')">Completadas</button>
+                    </div>
+                </div>
+
+                <div id="taskList"></div>
+            </div>
+
+            <!-- Tab Chat -->
+            <div id="chat" class="tab-content">
+                <div class="card">
+                    <h2 style="margin-bottom: 15px; color: #2d3748;">💬 Chat del Equipo</h2>
+                    <div class="chat-container" id="chatContainer"></div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="chatInput" placeholder="Escribe un mensaje..." 
+                               style="flex: 1; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px;"
+                               onkeypress="if(event.key==='Enter') sendMessage()">
+                        <button class="btn btn-primary" onclick="sendMessage()">Enviar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Notificaciones -->
+            <div id="notificaciones" class="tab-content">
+                <div class="card">
+                    <h2 style="margin-bottom: 15px; color: #2d3748;">🔔 Notificaciones y Recordatorios</h2>
+                    <div id="notificationsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Crear/Editar Tarea -->
+    <div id="taskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">Crear Nueva Tarea</div>
+            <div class="input-group">
+                <label>Título de la Tarea *</label>
+                <input type="text" id="taskTitle" placeholder="Ej: Implementar sistema de login">
+            </div>
+            <div class="input-group">
+                <label>Descripción</label>
+                <textarea id="taskDesc" placeholder="Describe los detalles de la tarea..."></textarea>
+            </div>
+            <div class="input-group">
+                <label>Asignado a *</label>
+                <select id="taskAssigned">
+                    <option value="Estudiante A">👨‍💻 Estudiante A</option>
+                    <option value="Estudiante B">👩‍💻 Estudiante B</option>
+                    <option value="Estudiante C">👨‍💼 Estudiante C</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Fecha y Hora de Recordatorio</label>
+                <input type="datetime-local" id="taskReminder">
+            </div>
+            <div class="input-group">
+                <label>📎 Adjuntar Archivos PDF</label>
+                <div class="file-upload" onclick="document.getElementById('fileInput').click()">
+                    <div style="font-size: 40px; margin-bottom: 10px;">📄</div>
+                    <div style="color: #667eea; font-weight: 600;">Click para adjuntar PDFs</div>
+                    <div style="color: #999; font-size: 12px; margin-top: 5px;">Puedes adjuntar múltiples archivos</div>
+                    <input type="file" id="fileInput" accept=".pdf" multiple onchange="handleFiles(this.files)">
+                </div>
+                <div class="file-list" id="fileList"></div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
+                <button class="btn btn-primary" style="flex: 1;" onclick="saveTask()">💾 Guardar</button>
+                <button class="btn btn-secondary" style="flex: 1;" onclick="closeModal()">❌ Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ver Comentarios -->
+    <div id="commentsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">💬 Comentarios de la Tarea</div>
+            <div id="commentsContainer"></div>
+            <div class="comment-input">
+                <input type="text" id="commentInput" placeholder="Escribe un comentario..." onkeypress="if(event.key==='Enter') addComment()">
+                <button class="btn btn-primary btn-sm" onclick="addComment()">Enviar</button>
+            </div>
+            <div style="margin-top: 15px;">
+                <button class="btn btn-secondary" style="width: 100%;" onclick="closeCommentsModal()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let currentUser = '';
+        let currentUserAvatar = '';
+        let selectedLoginUser = '';
+        let tasks = [];
+        let chatMessages = [];
+        let notifications = [];
+        let editingTaskId = null;
+        let currentFiles = [];
+        let currentFilter = 'todas';
+        let viewingTaskId = null;
+
+        // Usuarios del sistema
+        const users = {
+            'Estudiante A': { password: 'admin123', avatar: '👨‍💻', role: 'Desarrollador Frontend' },
+            'Estudiante B': { password: 'admin123', avatar: '👩‍💻', role: 'Desarrollador Backend' },
+            'Estudiante C': { password: 'admin123', avatar: '👨‍💼', role: 'Project Manager' }
+        };
+
+        function selectUser(userName, avatar) {
+            selectedLoginUser = userName;
+            document.querySelectorAll('.user-option').forEach(opt => opt.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+        }
+
+        function login() {
+            const password = document.getElementById('passwordInput').value;
+            const errorMsg = document.getElementById('errorMessage');
+
+            if (!selectedLoginUser) {
+                errorMsg.textContent = 'Por favor selecciona un usuario';
+                errorMsg.classList.add('show');
+                setTimeout(() => errorMsg.classList.remove('show'), 3000);
+                return;
+            }
+
+            if (users[selectedLoginUser].password === password) {
+                currentUser = selectedLoginUser;
+                currentUserAvatar = users[selectedLoginUser].avatar;
+                
+                // Guardar sesión
+                localStorage.setItem('loggedInUser', currentUser);
+                localStorage.setItem('loggedInAvatar', currentUserAvatar);
+                
+                // Mostrar aplicación
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appContainer').classList.add('active');
+                document.getElementById('currentUserDisplay').textContent = `${currentUserAvatar} ${currentUser}`;
+                
+                loadData();
+                showNotification(`¡Bienvenido ${currentUser}!`, 'success');
+                addChatMessage(`${currentUserAvatar} ${currentUser} se ha conectado`, 'sistema');
+                
+                document.getElementById('passwordInput').value = '';
+            } else {
+                errorMsg.textContent = 'Contraseña incorrecta';
+                errorMsg.classList.add('show');
+                setTimeout(() => errorMsg.classList.remove('show'), 3000);
+            }
+        }
+
+        function logout() {
+            if (confirm('¿Estás seguro de cerrar sesión?')) {
+                addChatMessage(`${currentUserAvatar} ${currentUser} se ha desconectado`, 'sistema');
+                saveData();
+                
+                localStorage.removeItem('loggedInUser');
+                localStorage.removeItem('loggedInAvatar');
+                
+                currentUser = '';
+                currentUserAvatar = '';
+                selectedLoginUser = '';
+                
+                document.getElementById('appContainer').classList.remove('active');
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.querySelectorAll('.user-option').forEach(opt => opt.classList.remove('selected'));
+                
+                showNotification('Sesión cerrada correctamente', 'info');
+            }
+        }
+
+        function checkSession() {
+            const savedUser = localStorage.getItem('loggedInUser');
+            const savedAvatar = localStorage.getItem('loggedInAvatar');
+            
+            if (savedUser && savedAvatar) {
+                currentUser = savedUser;
+                currentUserAvatar = savedAvatar;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appContainer').classList.add('active');
+                document.getElementById('currentUserDisplay').textContent = `${currentUserAvatar} ${currentUser}`;
+                loadData();
+            }
+        }
+
+        function loadData() {
+            const savedTasks = localStorage.getItem('tasks');
+            const savedChat = localStorage.getItem('chatMessages');
+            const savedNotifications = localStorage.getItem('notifications');
+
+            if (savedTasks) tasks = JSON.parse(savedTasks);
+            if (savedChat) chatMessages = JSON.parse(savedChat);
+            if (savedNotifications) notifications = JSON.parse(savedNotifications);
+
+            renderTasks();
+            renderChat();
+            checkReminders();
+        }
+
+        function saveData() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            localStorage.setItem('chatMessages', JSON.stringify(chatMessages));
+            localStorage.setItem('notifications', JSON.stringify(notifications));
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'notificaciones') {
+                renderNotifications();
+            } else if (tabName === 'chat') {
+                renderChat();
+                scrollChatToBottom();
+            }
+        }
+
+        function openModal(mode, taskId = null) {
+            const modal = document.getElementById('taskModal');
+            const modalTitle = document.getElementById('modalTitle');
+            
+            if (mode === 'crear') {
+                modalTitle.textContent = '➕ Crear Nueva Tarea';
+                editingTaskId = null;
+                document.getElementById('taskTitle').value = '';
+                document.getElementById('taskDesc').value = '';
+                document.getElementById('taskAssigned').value = currentUser;
+                document.getElementById('taskReminder').value = '';
+                currentFiles = [];
+                document.getElementById('fileList').innerHTML = '';
+            } else if (mode === 'editar') {
+                const task = tasks.find(t => t.id === taskId);
+                if (task) {
+                    modalTitle.textContent = '✏️ Editar Tarea';
+                    editingTaskId = taskId;
+                    document.getElementById('taskTitle').value = task.title;
+                    document.getElementById('taskDesc').value = task.description;
+                    document.getElementById('taskAssigned').value = task.assigned;
+                    document.getElementById('taskReminder').value = task.reminder;
+                    currentFiles = [...task.files];
+                    renderFileList();
+                }
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('taskModal').classList.remove('active');
+            editingTaskId = null;
+            currentFiles = [];
+        }
+
+        function handleFiles(files) {
+            Array.from(files).forEach(file => {
+                if (file.type === 'application/pdf') {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        currentFiles.push({
+                            name: file.name,
+                            data: e.target.result,
+                            size: (file.size / 1024).toFixed(2) + ' KB',
+                            uploadedBy: currentUser,
+                            uploadedAt: new Date().toLocaleString()
+                        });
+                        renderFileList();
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    showNotification('Solo se permiten archivos PDF', 'error');
+                }
+            });
+        }
+
+        function renderFileList() {
+            const fileList = document.getElementById('fileList');
+            if (currentFiles.length === 0) {
+                fileList.innerHTML = '';
+                return;
+            }
+
+            fileList.innerHTML = currentFiles.map((file, index) => `
+                <div class="file-item">
+                    <div class="file-name">
+                        <span>📄</span>
+                        <span style="flex: 1;">${file.name}</span>
+                        <span style="color: #999; font-size: 12px;">${file.size}</span>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="removeFile(${index})">🗑️</button>
+                </div>
+            `).join('');
+        }
+
+        function removeFile(index) {
+            currentFiles.splice(index, 1);
+            renderFileList();
+        }
+
+        function saveTask() {
+            const title = document.getElementById('taskTitle').value.trim();
+            const description = document.getElementById('taskDesc').value.trim();
+            const assigned = document.getElementById('taskAssigned').value;
+            const reminder = document.getElementById('taskReminder').value;
+
+            if (!title) {
+                showNotification('Por favor ingresa un título para la tarea', 'error');
+                return;
+            }
+
+            const now = new Date();
+
+            if (editingTaskId) {
+                const taskIndex = tasks.findIndex(t => t.id === editingTaskId);
+                const oldTask = tasks[taskIndex];
+                tasks[taskIndex] = {
+                    ...oldTask,
+                    title,
+                    description,
+                    assigned,
+                    reminder,
+                    files: [...currentFiles],
+                    updatedAt: now.toLocaleString(),
+                    updatedBy: currentUser
+                };
+                showNotification('✅ Tarea actualizada correctamente', 'success');
+                
+                addNotification(`${currentUser} actualizó la tarea: ${title}`, 'info');
+                addChatMessage(`📝 ${currentUser} actualizó la tarea "${title}"`, 'sistema');
+            } else {
+                const newTask = {
+                    id: Date.now(),
+                    title,
+                    description,
+                    assigned,
+                    reminder,
+                    files: [...currentFiles],
+                    completed: false,
+                    createdAt: now.toLocaleString(),
+                    createdBy: currentUser,
+                    comments: []
+                };
+                tasks.push(newTask);
+                showNotification('✅ Tarea creada correctamente', 'success');
+                
+                addNotification(`${currentUser} creó una nueva tarea: ${title} (Asignada a: ${assigned})`, 'success');
+                addChatMessage(`✨ ${currentUser} creó la tarea "${title}" y la asignó a ${assigned}`, 'sistema');
+            }
+
+            if (reminder) {
+                const reminderDate = new Date(reminder);
+                addNotification(`⏰ Recordatorio configurado: ${title} - ${reminderDate.toLocaleString()}`, 'reminder');
+            }
+
+            saveData();
+            renderTasks();
+            closeModal();
+        }
+
+        function toggleTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                task.completedBy = task.completed ? currentUser : null;
+                task.completedAt = task.completed ? new Date().toLocaleString() : null;
+                
+                const status = task.completed ? 'completó' : 'reabrió';
+                showNotification(task.completed ? '✅ Tarea completada' : '🔄 Tarea reabierta', 'success');
+                addNotification(`${currentUser} ${status} la tarea: ${task.title}`, 'info');
+                addChatMessage(`${task.completed ? '✅' : '🔄'} ${currentUser} ${status} "${task.title}"`, 'sistema');
+                
+                saveData();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task && confirm('¿Estás seguro de eliminar esta tarea? Esta acción no se puede deshacer.')) {
+                tasks = tasks.filter(t => t.id !== taskId);
+                showNotification('🗑️ Tarea eliminada', 'success');
+                addNotification(`${currentUser} eliminó la tarea: ${task.title}`, 'info');
+                addChatMessage(`🗑️ ${currentUser} eliminó la tarea "${task.title}"`, 'sistema');
+                
+                saveData();
+                renderTasks();
+            }
+        }
+
+        function downloadFile(taskId, fileIndex) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task && task.files[fileIndex]) {
+                const file = task.files[fileIndex];
+                const link = document.createElement('a');
+                link.href = file.data;
+                link.download = file.name;
+                link.click();
+                showNotification(`📥 Descargando ${file.name}`, 'info');
+                addNotification(`${currentUser} descargó el archivo: ${file.name}`, 'info');
+            }
+        }
+
+        function openComments(taskId) {
+            viewingTaskId = taskId;
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                renderComments();
+                document.getElementById('commentsModal').classList.add('active');
+            }
+        }
+
+        function closeCommentsModal() {
+            document.getElementById('commentsModal').classList.remove('active');
+            viewingTaskId = null;
+        }
+
+        function renderComments() {
+            const task = tasks.find(t => t.id === viewingTaskId);
+            if (!task) return;
+
+            const container = document.getElementById('commentsContainer');
+            if (!task.comments || task.comments.length === 0) {
+                container.innerHTML = '<div class="empty-state" style="padding: 20px;">No hay comentarios aún. ¡Sé el primero en comentar!</div>';
+                return;
+            }
+
+            container.innerHTML = task.comments.map(comment => `
+                <div class="comment">
+                    <div class="comment-header">
+                        <span class="comment-author">${comment.author}</span>
+                        <span class="comment-time">${comment.time}</span>
+                    </div>
+                    <div class="comment-text">${comment.text}</div>
+                </div>
+            `).join('');
+        }
+
+        function addComment() {
+            const input = document.getElementById('commentInput');
+            const text = input.value.trim();
+            
+            if (!text) {
+                showNotification('Por favor escribe un comentario', 'error');
+                return;
+            }
+
+            const task = tasks.find(t => t.id === viewingTaskId);
+            if (task) {
+                if (!task.comments) task.comments = [];
+                
+                task.comments.push({
+                    author: currentUser,
+                    text: text,
+                    time: new Date().toLocaleString()
+                });
+
+                input.value = '';
+                renderComments();
+                showNotification('💬 Comentario agregado', 'success');
+                addNotification(`${currentUser} comentó en la tarea: ${task.title}`, 'info');
+                
+                saveData();
+            }
+        }
+
+        function filterTasks(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            
+            let filteredTasks = [...tasks];
+            
+            if (currentFilter === 'mias') {
+                filteredTasks = tasks.filter(t => t.assigned === currentUser);
+            } else if (currentFilter === 'pendientes') {
+                filteredTasks = tasks.filter(t => !t.completed);
+            } else if (currentFilter === 'completadas') {
+                filteredTasks = tasks.filter(t => t.completed);
+            }
+
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = `
+                    <div class="card empty-state">
+                        <div style="font-size: 60px; margin-bottom: 10px;">📋</div>
+                        <p>No hay tareas en esta categoría</p>
+                        <p style="font-size: 13px; margin-top: 10px; color: #999;">
+                            ${currentFilter === 'mias' ? 'No tienes tareas asignadas' : 
+                              currentFilter === 'pendientes' ? 'No hay tareas pendientes' :
+                              currentFilter === 'completadas' ? 'No hay tareas completadas' :
+                              'Crea tu primera tarea para comenzar'}
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredTasks.sort((a, b) => b.id - a.id);
+
+            taskList.innerHTML = filteredTasks.map(task => `
+                <div class="card task-item ${task.completed ? 'completed' : ''}">
+                    <div class="task-header">
+                        <div class="task-title">${task.title}</div>
+                        <input type="checkbox" 
+                               ${task.completed ? 'checked' : ''} 
+                               onchange="toggleTask(${task.id})"
+                               style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
+                    </div>
+                    ${task.description ? `<div class="task-desc">${task.description}</div>` : ''}
+                    <div class="task-meta">
+                        <span class="badge badge-user">👤 ${task.assigned}</span>
+                        ${task.reminder ? `<span class="badge badge-reminder">⏰ ${new Date(task.reminder).toLocaleString()}</span>` : ''}
+                        ${task.files && task.files.length > 0 ? `<span class="badge badge-file">📎 ${task.files.length} archivo(s)</span>` : ''}
+                        ${task.comments && task.comments.length > 0 ? `<span>💬 ${task.comments.length} comentario(s)</span>` : ''}
+                    </div>
+                    <div style="font-size: 11px; color: #999; margin-top: 8px;">
+                        Creada por ${task.createdBy} el ${task.createdAt}
+                        ${task.completed ? ` • Completada por ${task.completedBy || 'N/A'}` : ''}
+                    </div>
+                    
+                    ${task.files && task.files.length > 0 ? `
+                        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+                            <div style="font-weight: 600; margin-bottom: 8px; font-size: 13px; color: #2d3748;">📎 Archivos adjuntos:</div>
+                            ${task.files.map((file, index) => `
+                                <div class="file-item" style="margin-bottom: 5px;">
+                                    <div class="file-name">
+                                        <span>📄</span>
+                                        <span style="flex: 1;">${file.name}</span>
+                                        <span style="color: #999; font-size: 11px;">${file.size}</span>
+                                    </div>
+                                    <button class="btn btn-info btn-sm" onclick="downloadFile(${task.id}, ${index})">⬇️</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    <div class="task-actions" style="margin-top: 12px;">
+                        <button class="btn btn-info btn-sm" onclick="openComments(${task.id})">
+                            💬 Comentarios (${task.comments ? task.comments.length : 0})
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="openModal('editar', ${task.id})">
+                            ✏️ Editar
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTask(${task.id})">
+                            🗑️ Eliminar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            
+            if (!text) return;
+
+            addChatMessage(text, currentUser);
+            input.value = '';
+            saveData();
+        }
+
+        function addChatMessage(text, sender) {
+            const message = {
+                text: text,
+                sender: sender,
+                time: new Date().toLocaleString()
+            };
+            
+            chatMessages.push(message);
+            renderChat();
+            scrollChatToBottom();
+        }
+
+        function renderChat() {
+            const container = document.getElementById('chatContainer');
+            
+            if (chatMessages.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="padding: 40px 20px;">
+                        <div style="font-size: 50px; margin-bottom: 10px;">💬</div>
+                        <p>No hay mensajes aún</p>
+                        <p style="font-size: 12px; margin-top: 5px;">Inicia la conversación con tu equipo</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = chatMessages.map(msg => {
+                if (msg.sender === 'sistema') {
+                    return `
+                        <div class="chat-message sistema">
+                            <div class="chat-text">${msg.text}</div>
+                            <div class="chat-time">${msg.time}</div>
+                        </div>
+                    `;
+                }
+                
+                const isMine = msg.sender === currentUser;
+                return `
+                    <div class="chat-message ${isMine ? 'mine' : 'theirs'}">
+                        ${!isMine ? `<div class="chat-sender">${msg.sender}</div>` : ''}
+                        <div class="chat-text">${msg.text}</div>
+                        <div class="chat-time">${msg.time}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function scrollChatToBottom() {
+            const container = document.getElementById('chatContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addNotification(text, type) {
+            const notification = {
+                text: text,
+                type: type,
+                time: new Date().toLocaleString(),
+                read: false
+            };
+            
+            notifications.unshift(notification);
+            saveData();
+        }
+
+        function renderNotifications() {
+            const container = document.getElementById('notificationsList');
+            
+            if (notifications.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 50px; margin-bottom: 10px;">🔔</div>
+                        <p>No hay notificaciones</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = notifications.map((notif, index) => `
+                <div class="notification-item ${notif.type}">
+                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 10px;">
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600; margin-bottom: 5px; color: #2d3748;">${notif.text}</div>
+                            <div style="font-size: 11px; color: #999;">${notif.time}</div>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" onclick="removeNotification(${index})">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function removeNotification(index) {
+            notifications.splice(index, 1);
+            saveData();
+            renderNotifications();
+        }
+
+        function checkReminders() {
+            const now = new Date();
+            
+            tasks.forEach(task => {
+                if (task.reminder && !task.completed) {
+                    const reminderDate = new Date(task.reminder);
+                    const diff = reminderDate - now;
+                    
+                    if (diff > 0 && diff <= 3600000) {
+                        const minutes = Math.floor(diff / 60000);
+                        showNotification(`⏰ Recordatorio: "${task.title}" - Faltan ${minutes} minutos`, 'info');
+                    }
+                }
+            });
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 4000);
+        }
+
+        document.getElementById('taskModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        document.getElementById('commentsModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeCommentsModal();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', function() {
+            checkSession();
+            
+            setInterval(checkReminders, 60000);
+            
+            if (tasks.length === 0 && currentUser) {
+                tasks = [
+                    {
+                        id: Date.now(),
+                        title: 'Diseñar la interfaz de usuario',
+                        description: 'Crear mockups y wireframes para la aplicación móvil de gestión de tareas',
+                        assigned: 'Estudiante A',
+                        reminder: '',
+                        files: [],
+                        completed: false,
+                        createdAt: new Date().toLocaleString(),
+                        createdBy: 'Estudiante A',
+                        comments: []
+                    }
+                ];
+                
+                chatMessages = [
+                    {
+                        text: '¡Bienvenidos al sistema colaborativo!',
+                        sender: 'sistema',
+                        time: new Date().toLocaleString()
+                    }
+                ];
+                
+                notifications = [
+                    {
+                        text: 'Sistema iniciado correctamente',
+                        type: 'success',
+                        time: new Date().toLocaleString(),
+                        read: false
+                    }
+                ];
+                
+                saveData();
+                renderTasks();
+                renderChat();
+            }
+        });
+    </script>
+</body>
+</html>
